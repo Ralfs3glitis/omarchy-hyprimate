@@ -1,5 +1,7 @@
 # Hyprimate for Omarchy
 
+![Omarchy Hyprimate](preview.png)
+
 Animated windows and workspaces for Omarchy. Windows open, move and close as
 liquid, paper, cloth, smoke and more; workspaces switch by rotating, hopping
 between planets, turning a cube or melting into lava. Pick a style from the bar.
@@ -7,8 +9,6 @@ between planets, turning a cube or melting into lava. Pick a style from the bar.
 The effects are [hyprimate](https://github.com/JustinBacher/hyprimate), a
 Hyprland plugin by Justin Bacher. This Omarchy plugin builds it for your
 system, loads it, and puts all its settings in a bar panel.
-
-![The Hyprimate panel](preview.png)
 
 ## What you get
 
@@ -39,6 +39,8 @@ system, loads it, and puts all its settings in a bar panel.
 3. Pick a style in the panel, then open a new window to see it.
 
 ## Using it
+
+![The Hyprimate panel](panel.png)
 
 - **Style** sets how windows open, close and move. The switches next to it
   turn each of those on or off.
