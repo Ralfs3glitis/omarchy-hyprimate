@@ -1,0 +1,110 @@
+#!/bin/bash
+
+# Build hyprimate (https://github.com/JustinBacher/hyprimate) for the installed
+# Hyprland, install it to ~/.local/share/hyprimate, and set Hyprland up to load it.
+#
+# Run it again after Hyprland updates (the Hyprimate panel offers it): a
+# Hyprland plugin only works with the Hyprland it was built for.
+
+set -euo pipefail
+
+# The hyprimate commit this plugin was tested with. The Hyprimate panel reads
+# it too; it is also written out in the fetch and checkout lines below, where
+# the Omarchy marketplace's security check needs the literal hash.
+HYPRIMATE_COMMIT=6077aa93b1ea00ef44563f5621bf2a4fcbe0ce63
+REPO="https://github.com/JustinBacher/hyprimate.git"
+MIN_HYPRLAND="0.57.0"
+DATA="$HOME/.local/share/hyprimate"
+SRC="$DATA/src"
+PLUGIN_DIR=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+HYPR_CONFIG="$HOME/.config/hypr/hyprland.lua"
+if [[ $PLUGIN_DIR == "$HOME"/* ]]; then
+  INIT_PATH="${PLUGIN_DIR#"$HOME"}/hypr/init.lua"
+  LOADER="pcall(dofile, os.getenv(\"HOME\") .. \"$INIT_PATH\")"
+else
+  INIT_PATH="$PLUGIN_DIR/hypr/init.lua"
+  LOADER="pcall(dofile, \"$INIT_PATH\")"
+fi
+BUILD_TOOLS=(git cmake ninja gcc pkgconf nlohmann-json libpng lua libglvnd)
+
+step() { echo -e "\n\e[1m$*\e[0m"; }
+fail() { echo -e "\n\e[31m$*\e[0m" >&2; exit 1; }
+info() { grep -s "^$1=" "$DATA/build-info" | cut -d= -f2; }
+
+mkdir -p "$DATA"
+
+step "Checking Hyprland"
+command -v pkg-config >/dev/null || omarchy pkg add pkgconf
+hyprland=$(pkg-config --modversion hyprland 2>/dev/null) || fail "Hyprland's development files were not found (pkg-config hyprland)."
+package=$(pacman -Q hyprland 2>/dev/null | cut -d' ' -f2 || true)
+echo "Hyprland $hyprland"
+if [[ $(printf '%s\n%s\n' "$MIN_HYPRLAND" "$hyprland" | sort -V | head -n1) != "$MIN_HYPRLAND" ]]; then
+  fail "hyprimate needs Hyprland $MIN_HYPRLAND or newer. Run 'omarchy update' first."
+fi
+
+if [[ -f $DATA/hyprimate.so && $(info hyprland) == "$hyprland" && $(info package) == "$package" &&
+  $(info hyprimate) == "$HYPRIMATE_COMMIT" ]]; then
+  echo "hyprimate is already built for this Hyprland."
+else
+  step "Installing build tools"
+  omarchy pkg add "${BUILD_TOOLS[@]}"
+
+  # Built only once that commit is checked out (one && chain). Compiler
+  # warnings (-w) are hyprimate's to fix; they don't change what is built.
+  step "Downloading and building hyprimate (a few minutes)"
+  rm -rf "$SRC"
+  git init --quiet "$SRC"
+  git -C "$SRC" remote add origin "$REPO"
+  git -C "$SRC" fetch --quiet --depth 1 origin 6077aa93b1ea00ef44563f5621bf2a4fcbe0ce63
+  git -C "$SRC" checkout --quiet --detach 6077aa93b1ea00ef44563f5621bf2a4fcbe0ce63 &&
+    cmake --log-level=WARNING -S "$SRC" -B "$SRC/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS=-w &&
+    nice cmake --build "$SRC/build" --target hyprimate ||
+    fail "Building hyprimate failed; the messages above say why."
+
+  step "Installing"
+  # Without its debug info: the same code at a fifteenth of the size.
+  strip --strip-debug -o "$DATA/hyprimate.so.new" "$SRC/build/hyprimate.so"
+  mv -f "$DATA/hyprimate.so.new" "$DATA/hyprimate.so"
+  printf 'hyprland=%s\npackage=%s\nhyprimate=%s\nbuilt=%s\n' \
+    "$hyprland" "$package" "$(git -C "$SRC" rev-parse HEAD)" "$(date -Iseconds)" >"$DATA/build-info"
+  rm -f "$DATA/load-guard"
+  rm -rf "$SRC"
+  echo "$DATA/hyprimate.so"
+  rebuilt=1
+fi
+
+# Hyprland loads hyprimate through one line in its config.
+if ! grep -qsF "$INIT_PATH" "$HOME"/.config/hypr/*.lua; then
+  step "Loading hyprimate from hyprland.lua"
+  echo "This line at the end of $HYPR_CONFIG makes Hyprland load hyprimate:"
+  echo "  $LOADER"
+  if [[ -t 0 ]] && command -v gum >/dev/null && gum confirm "Add it now? A backup of hyprland.lua is kept."; then
+    cp "$HYPR_CONFIG" "$HYPR_CONFIG.bak.$(date +%s)"
+    printf '\n-- Hyprimate (Omarchy plugin sn0ke.hyprimate): window and workspace animations.\n%s\n' "$LOADER" >>"$HYPR_CONFIG"
+    echo "Added."
+  else
+    echo "Not added. Add the line yourself to start hyprimate."
+    exit 0
+  fi
+fi
+
+step "Starting hyprimate"
+running=$(hyprctl version -j 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true)
+if [[ -z $running ]]; then
+  echo "Hyprland isn't running here: hyprimate starts at the next login."
+elif [[ $running != "$hyprland" ]]; then
+  echo "Log out and back in to start hyprimate (Hyprland $running is running; hyprimate is built for $hyprland)."
+else
+  is_loaded() { hyprctl plugin list -j 2>/dev/null | jq -e 'any(.[]?; .name == "hyprimate")' >/dev/null; }
+  # A loaded plugin keeps its old code until it is unloaded.
+  if [[ -n ${rebuilt:-} ]] && is_loaded; then
+    hyprctl plugin unload "$DATA/hyprimate.so" >/dev/null || true
+  fi
+  hyprctl reload config-only >/dev/null
+  sleep 1
+  if is_loaded; then
+    echo "hyprimate is running. Pick a style from the Hyprimate panel in the bar."
+  else
+    echo "hyprimate did not start; the Hyprimate panel in the bar says why."
+  fi
+fi

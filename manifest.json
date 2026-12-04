@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "sn0ke.hyprimate",
+  "name": "Hyprimate",
+  "version": "1.0.0",
+  "author": "sn0ke",
+  "license": "MIT",
+  "description": "Window and workspace animations from hyprimate: windows open, move and close as liquid, paper, cloth, smoke and more, and workspaces switch by rotating, hopping planets, turning a cube or melting into lava. Builds hyprimate for your Hyprland (0.57 or newer) and puts every setting in a bar panel.",
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Hyprimate",
+    "description": "Pick a window style and workspace transition, and tune them.",
+    "category": "Appearance",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "panelWidth": 760
+    },
+    "schema": [
+      {
+        "key": "panelWidth",
+        "type": "integer",
+        "label": "Panel width in pixels (two columns from about 640)",
+        "min": 360,
+        "max": 1600,
+        "step": 20,
+        "defaultValue": 760
+      }
+    ]
+  }
+}
