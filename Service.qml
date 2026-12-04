@@ -327,9 +327,9 @@ Item {
   // ------------------------------------------------------------ IPC
 
   Commons.ShellIpc {
-    target: "sn0ke.hyprimate"
+    target: "hyprimate"
 
-    // omarchy-shell sn0ke.hyprimate status
+    // omarchy-shell hyprimate status
     function status(): string {
       return JSON.stringify({
         state: root.state,
@@ -343,13 +343,13 @@ Item {
       })
     }
 
-    // omarchy-shell sn0ke.hyprimate toggle
+    // omarchy-shell hyprimate toggle
     function toggle(): string {
       root.setEnabled(!root.enabled)
       return root.enabled ? "on" : "off"
     }
 
-    // omarchy-shell sn0ke.hyprimate set window:style paper
+    // omarchy-shell hyprimate set window:style paper
     function set(key: string, value: string): string {
       var option = root.optionsByKey[key]
       if (!option) return "unknown setting: " + key

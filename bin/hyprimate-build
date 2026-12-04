@@ -80,7 +80,7 @@ if ! grep -qsF "$INIT_PATH" "$HOME"/.config/hypr/*.lua; then
   echo "  $LOADER"
   if [[ -t 0 ]] && command -v gum >/dev/null && gum confirm "Add it now? A backup of hyprland.lua is kept."; then
     cp "$HYPR_CONFIG" "$HYPR_CONFIG.bak.$(date +%s)"
-    printf '\n-- Hyprimate (Omarchy plugin sn0ke.hyprimate): window and workspace animations.\n%s\n' "$LOADER" >>"$HYPR_CONFIG"
+    printf '\n-- Hyprimate (Omarchy plugin hyprimate): window and workspace animations.\n%s\n' "$LOADER" >>"$HYPR_CONFIG"
     echo "Added."
   else
     echo "Not added. Add the line yourself to start hyprimate."

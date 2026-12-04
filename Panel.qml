@@ -10,7 +10,7 @@ import qs.Ui
 Panel {
   id: root
 
-  moduleName: "sn0ke.hyprimate"
+  moduleName: "hyprimate"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
@@ -21,7 +21,7 @@ Panel {
   property var service: null
   function findService() {
     service = bar && bar.shell && typeof bar.shell.serviceFor === "function"
-      ? bar.shell.serviceFor("sn0ke.hyprimate") : null
+      ? bar.shell.serviceFor("hyprimate") : null
   }
   onBarChanged: findService()
   Component.onCompleted: {
@@ -37,7 +37,7 @@ Panel {
 
   onOpenedChanged: if (opened && service) service.refresh()
 
-  // From this widget's entry in shell.json: omarchy bar set sn0ke.hyprimate panelWidth 900.
+  // From this widget's entry in shell.json: omarchy bar set hyprimate panelWidth 900.
   // Wide enough, the settings take two columns.
   readonly property int panelWidth: {
     var width = Number(setting("panelWidth", 760))

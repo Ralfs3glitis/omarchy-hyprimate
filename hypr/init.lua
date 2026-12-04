@@ -1,9 +1,9 @@
--- Hyprimate for Omarchy (sn0ke.hyprimate): the Hyprland side.
+-- Hyprimate for Omarchy (hyprimate): the Hyprland side.
 --
 -- ~/.config/hypr/hyprland.lua loads this file with the line below, which
 -- bin/hyprimate-build offers to add:
 --
---   pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/sn0ke.hyprimate/hypr/init.lua")
+--   pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/hyprimate/hypr/init.lua")
 --
 -- It loads the hyprimate plugin that bin/hyprimate-build installed and applies
 -- the settings from the bar panel (~/.config/omarchy/hyprimate.json). Both

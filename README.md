@@ -54,7 +54,7 @@ system, loads it, and puts all its settings in a bar panel.
 - **Right-click** the bar icon to switch hyprimate on or off.
 - The reset buttons at the bottom of the panel put a style, or everything,
   back to hyprimate's defaults.
-- Want a wider panel? `omarchy bar set sn0ke.hyprimate panelWidth 1000`
+- Want a wider panel? `omarchy bar set hyprimate panelWidth 1000`
   (360 to 1600; two columns from about 640).
 
 ## When to rebuild
@@ -66,7 +66,7 @@ off and Hyprland runs as normal.
 The panel also shows **Rebuild** when an update of this plugin brings a newer
 hyprimate. Every build uses one tested hyprimate commit, so hyprimate's new
 features arrive with updates of this plugin, not by themselves. Update with
-`omarchy plugin update sn0ke.hyprimate`.
+`omarchy plugin update hyprimate`.
 
 ## Troubleshooting
 
@@ -100,9 +100,9 @@ on. Turn wobble off in your Hyprland config.
 ## Commands
 
 ```bash
-omarchy-shell sn0ke.hyprimate status                    # what's running, and why not
-omarchy-shell sn0ke.hyprimate toggle                    # hyprimate on or off
-omarchy-shell sn0ke.hyprimate set window:style paper    # change any setting
+omarchy-shell hyprimate status                    # what's running, and why not
+omarchy-shell hyprimate toggle                    # hyprimate on or off
+omarchy-shell hyprimate set window:style paper    # change any setting
 ```
 
 `set` takes the same names as hyprimate's own settings, such as
@@ -113,7 +113,7 @@ omarchy-shell sn0ke.hyprimate set window:style paper    # change any setting
 1. Remove the plugin:
 
    ```bash
-   omarchy plugin remove sn0ke.hyprimate
+   omarchy plugin remove hyprimate
    ```
 
 2. Delete the two Hyprimate lines at the end of `~/.config/hypr/hyprland.lua`
