@@ -198,21 +198,27 @@ Item {
   property string hyprlandPackage: ""
   property var buildInfo: ({})
 
-  // The hyprimate commit bin/hyprimate-build builds. A plugin update can move
-  // it, and the build installed before then is outdated.
+  // What bin/hyprimate-build builds: the hyprimate commit and the script's own
+  // revision. A plugin update can change either, and the build installed
+  // before then is outdated.
   property string pinnedCommit: ""
+  property string pinnedRevision: ""
   FileView {
     path: root.pluginDir + "/bin/hyprimate-build"
     printErrors: false
     onLoaded: {
-      var match = /^HYPRIMATE_COMMIT=([0-9a-f]{40})$/m.exec(text())
-      root.pinnedCommit = match ? match[1] : ""
+      var commit = /^HYPRIMATE_COMMIT=([0-9a-f]{40})$/m.exec(text())
+      var revision = /^BUILD_REVISION=([0-9]+)$/m.exec(text())
+      root.pinnedCommit = commit ? commit[1] : ""
+      root.pinnedRevision = revision ? revision[1] : ""
     }
   }
 
   readonly property bool loaded: luaStatus.loaded === true
-  readonly property bool outdated: pinnedCommit !== "" && typeof buildInfo.hyprimate === "string"
-    && buildInfo.hyprimate !== "" && buildInfo.hyprimate !== pinnedCommit
+  // Builds from before revisions were recorded are revision 1.
+  readonly property bool outdated: typeof buildInfo.hyprimate === "string" && buildInfo.hyprimate !== ""
+    && ((pinnedCommit !== "" && buildInfo.hyprimate !== pinnedCommit)
+      || (pinnedRevision !== "" && (buildInfo.revision || "1") !== pinnedRevision))
   readonly property var failedKeys: Array.isArray(luaStatus.failedKeys) ? luaStatus.failedKeys : []
   readonly property string loadError: typeof luaStatus.loadError === "string" ? luaStatus.loadError : ""
   readonly property string hyprimateCommit: typeof buildInfo.hyprimate === "string" ? buildInfo.hyprimate.slice(0, 7) : ""

@@ -82,6 +82,13 @@ desktop still comes up. The panel then offers **Try again**. hyprimate is
 young software: if it keeps happening, report it on
 [hyprimate's issue tracker](https://github.com/JustinBacher/hyprimate/issues).
 
+**Workspace transitions only play between empty workspaces.** For privacy,
+hyprimate won't capture the screen for a transition while an input method is
+connected to the focused app, and Omarchy always runs one (fcitx5). Hyprland
+counts nearly every focused app as connected, typing or not, so in practice
+transitions play only when no window is focused. This is up to hyprimate;
+switch off **Workspace transitions** if the plain slide suits you better.
+
 **A notification says "Disable decoration:wobble:enabled before enabling
 hyprimate".** hyprimate stays inactive while Hyprland's own wobble effect is
 on. Turn wobble off in your Hyprland config.
@@ -91,8 +98,8 @@ on. Turn wobble off in your Hyprland config.
 - Installs the build tools if they're missing, with `omarchy pkg add`: git,
   cmake, ninja, gcc, pkgconf, nlohmann-json, libpng, lua and libglvnd.
 - Downloads hyprimate's source from GitHub (always the same, tested commit),
-  builds it, and keeps only the finished plugin (about 8 MB) in
-  `~/.local/share/hyprimate/`.
+  builds it with this plugin's own Swarm sprites, and keeps only the finished
+  plugin (about 8 MB) in `~/.local/share/hyprimate/`.
 - Adds one line to the end of `~/.config/hypr/hyprland.lua`, only if you
   agree, and keeps a backup of the file first.
 - Saves your settings in `~/.config/omarchy/hyprimate.json`.
@@ -134,7 +141,10 @@ The build tools stay installed, as other software may use them.
   have their own terms (see its `THIRD_PARTY_NOTICES.md` and `CREDITS.md`).
   This plugin doesn't include hyprimate: it downloads and builds it on your
   computer.
-- This plugin is MIT licensed; see [LICENSE](LICENSE).
+- hyprimate's license doesn't cover the Swarm sprites in its repository, so
+  the build uses this plugin's own instead: the spider, cat and bird in
+  `sprites/`, drawn by `tools/draw-sprites.py`.
+- This plugin is MIT licensed, sprites included; see [LICENSE](LICENSE).
 
 Tested on Omarchy 4.5 with Hyprland 0.57.2 and an NVIDIA graphics card.
 

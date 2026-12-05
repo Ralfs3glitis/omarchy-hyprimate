@@ -12,6 +12,8 @@ set -euo pipefail
 # it too; it is also written out in the fetch and checkout lines below, where
 # the Omarchy marketplace's security check needs the literal hash.
 HYPRIMATE_COMMIT=6077aa93b1ea00ef44563f5621bf2a4fcbe0ce63
+# Raised when this script changes what it builds, so earlier builds are redone.
+BUILD_REVISION=2
 REPO="https://github.com/JustinBacher/hyprimate.git"
 MIN_HYPRLAND="0.57.0"
 DATA="$HOME/.local/share/hyprimate"
@@ -43,20 +45,24 @@ if [[ $(printf '%s\n%s\n' "$MIN_HYPRLAND" "$hyprland" | sort -V | head -n1) != "
 fi
 
 if [[ -f $DATA/hyprimate.so && $(info hyprland) == "$hyprland" && $(info package) == "$package" &&
-  $(info hyprimate) == "$HYPRIMATE_COMMIT" ]]; then
+  $(info hyprimate) == "$HYPRIMATE_COMMIT" && $(info revision) == "$BUILD_REVISION" ]]; then
   echo "hyprimate is already built for this Hyprland."
 else
   step "Installing build tools"
   omarchy pkg add "${BUILD_TOOLS[@]}"
 
-  # Built only once that commit is checked out (one && chain). Compiler
-  # warnings (-w) are hyprimate's to fix; they don't change what is built.
+  # Built only once that commit is checked out (one && chain). hyprimate's
+  # license doesn't cover the Swarm sprites in its repository, so this
+  # plugin's own (sprites/, drawn by tools/draw-sprites.py) are built in
+  # instead. Compiler warnings (-w) are hyprimate's to fix; they don't change
+  # what is built.
   step "Downloading and building hyprimate (a few minutes)"
   rm -rf "$SRC"
   git init --quiet "$SRC"
   git -C "$SRC" remote add origin "$REPO"
   git -C "$SRC" fetch --quiet --depth 1 origin 6077aa93b1ea00ef44563f5621bf2a4fcbe0ce63
   git -C "$SRC" checkout --quiet --detach 6077aa93b1ea00ef44563f5621bf2a4fcbe0ce63 &&
+    cp "$PLUGIN_DIR"/sprites/{bird,cat,spider}.png "$SRC/src/window/swarm/sprites/" &&
     cmake --log-level=WARNING -S "$SRC" -B "$SRC/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS=-w &&
     nice cmake --build "$SRC/build" --target hyprimate ||
     fail "Building hyprimate failed; the messages above say why."
@@ -65,8 +71,8 @@ else
   # Without its debug info: the same code at a fifteenth of the size.
   strip --strip-debug -o "$DATA/hyprimate.so.new" "$SRC/build/hyprimate.so"
   mv -f "$DATA/hyprimate.so.new" "$DATA/hyprimate.so"
-  printf 'hyprland=%s\npackage=%s\nhyprimate=%s\nbuilt=%s\n' \
-    "$hyprland" "$package" "$(git -C "$SRC" rev-parse HEAD)" "$(date -Iseconds)" >"$DATA/build-info"
+  printf 'hyprland=%s\npackage=%s\nhyprimate=%s\nrevision=%s\nbuilt=%s\n' \
+    "$hyprland" "$package" "$(git -C "$SRC" rev-parse HEAD)" "$BUILD_REVISION" "$(date -Iseconds)" >"$DATA/build-info"
   rm -f "$DATA/load-guard"
   rm -rf "$SRC"
   echo "$DATA/hyprimate.so"
@@ -96,12 +102,18 @@ elif [[ $running != "$hyprland" ]]; then
   echo "Log out and back in to start hyprimate (Hyprland $running is running; hyprimate is built for $hyprland)."
 else
   is_loaded() { hyprctl plugin list -j 2>/dev/null | jq -e 'any(.[]?; .name == "hyprimate")' >/dev/null; }
-  # A loaded plugin keeps its old code until it is unloaded.
-  if [[ -n ${rebuilt:-} ]] && is_loaded; then
-    hyprctl plugin unload "$DATA/hyprimate.so" >/dev/null || true
+  # Hyprland loads and unloads the plugins a config asks for only when that
+  # list changes from one pass to the next. So for a fresh load (of a new
+  # build, or of one that isn't running) hyprimate leaves the list for a pass,
+  # by taking its file away so the config doesn't ask for it, and comes back.
+  if [[ -n ${rebuilt:-} ]] || ! is_loaded; then
+    mv "$DATA/hyprimate.so" "$DATA/hyprimate.so.away"
+    hyprctl reload config-only >/dev/null
+    for _ in {1..20}; do is_loaded || break; sleep 0.25; done
+    mv "$DATA/hyprimate.so.away" "$DATA/hyprimate.so"
   fi
   hyprctl reload config-only >/dev/null
-  sleep 1
+  for _ in {1..20}; do is_loaded && break; sleep 0.5; done
   if is_loaded; then
     echo "hyprimate is running. Pick a style from the Hyprimate panel in the bar."
   else

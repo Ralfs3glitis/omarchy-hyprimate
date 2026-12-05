@@ -58,6 +58,20 @@ local function built_for()
   return (read(BUILD_INFO) or ""):match("hyprland=([%w%._%-]+)")
 end
 
+-- The load guard names the Hyprland instance that wrote it. Left by an earlier
+-- instance, Hyprland stopped while starting the plugin: it stays off until the
+-- panel's Try again. Left by this one, Hyprland is still running, so it is no
+-- crash guard: the load just didn't take.
+local INSTANCE = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""
+
+local function guard_from_this_instance()
+  return INSTANCE ~= "" and ((read(LOAD_GUARD) or ""):match("^(%S+)") == INSTANCE)
+end
+
+local function crash_guard()
+  return exists(LOAD_GUARD) and not guard_from_this_instance()
+end
+
 -- ------------------------------------------------------------ settings
 
 -- A hyprimate setting path, such as window:options:paper:crumpliness.
@@ -180,16 +194,22 @@ local load_error = ""
 if settings.enabled and exists(LIBRARY) and built_for() == hl.version() then
   if loaded() then
     pcall(hl.plugin.load, LIBRARY) -- keep asking for it, or this pass unloads it
-  elseif not exists(LOAD_GUARD) then
+  elseif not crash_guard() then
+    -- The guard has to be on disk before loading: if starting the plugin
+    -- crashes Hyprland, it is what keeps the next login from crashing too.
+    -- Without it, hyprimate is not started at all.
     local guard = io.open(LOAD_GUARD, "w")
-    if guard then
-      guard:write(tostring(os.time()), "\n")
-      guard:close()
-    end
-    local ok, err = pcall(hl.plugin.load, LIBRARY)
-    if not ok then
-      load_error = tostring(err)
-      print("hyprimate: could not load " .. LIBRARY .. ": " .. load_error)
+    local written = guard ~= nil and guard:write(INSTANCE ~= "" and INSTANCE or "unknown", "\n") ~= nil
+    local closed = guard ~= nil and guard:close() == true
+    if written and closed and exists(LOAD_GUARD) then
+      local ok, err = pcall(hl.plugin.load, LIBRARY)
+      if not ok then
+        load_error = tostring(err)
+        print("hyprimate: could not load " .. LIBRARY .. ": " .. load_error)
+      end
+    else
+      load_error = "It could not write " .. LOAD_GUARD .. "."
+      print("hyprimate: not started: " .. load_error)
     end
   end
 end
@@ -226,6 +246,6 @@ function hyprimate_omarchy_status()
   end
   table.sort(failed)
   return string.format('{"hooked":true,"loaded":%s,"guard":%s,"loadError":"%s","failedKeys":[%s]}',
-    tostring(loaded()), tostring(exists(LOAD_GUARD)),
+    tostring(loaded()), tostring(crash_guard()),
     (load_error:gsub('[%c"\\]', " ")), table.concat(failed, ","))
 end
